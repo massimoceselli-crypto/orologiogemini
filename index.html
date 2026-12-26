@@ -679,13 +679,14 @@
           <div class="setting-desc">Tutti i suoni partono con volume in Fade-In graduale.</div>
           
           <select id="alarm-sound-select" class="select-input" onchange="handleSoundSelectChange()">
-            <option value="custom">File MP3 Personale (Celtica / Tuo brano)</option>
+            <option value="waves">My Home Beneath The Waves (Celtica)</option>
+            <option value="custom">File MP3 Personale dal Telefono</option>
             <option value="melody">Melodia Dolce (Soft Fade-In)</option>
             <option value="speech">Ora Parlata in Italiano (Soft Fade-In)</option>
             <option value="beep">Beep Classico</option>
           </select>
 
-          <div id="custom-mp3-box" class="file-input-wrapper">
+          <div id="custom-mp3-box" class="file-input-wrapper" style="display:none;">
             <label for="mp3-file-input" class="file-input-label">
               <i class="fa-solid fa-music"></i> CARICA FILE MP3 DAL TELEFONO
             </label>
@@ -784,6 +785,7 @@
   </div>
 
   <script>
+    const BUILTIN_WAVES_MP3 = 'My%20Home%20Beneath%20The%20Waves%20%E2%80%93%20Ava%20Lane%20%26%20The%20Drunken%20Bodhr%C3%A1ns%20%20%20Official%20Music%20Video%20(1).mp3';
     let swRegistration = null;
 
     if ('serviceWorker' in navigator) {
@@ -822,7 +824,7 @@
     let alarmHours = 0;
     let alarmMinutes = 0;
     let alarmTime = localStorage.getItem('og_alarm_time') || '';
-    let soundChoice = localStorage.getItem('og_sound_choice') || 'custom';
+    let soundChoice = localStorage.getItem('og_sound_choice') || 'waves';
     let isAlarmActive = localStorage.getItem('og_alarm_active') === 'true';
     let isRinging = false;
     let fadeInterval = null;
@@ -1174,7 +1176,6 @@
       const mStr = String(m).padStart(2, '0');
       const sStr = String(s).padStart(2, '0');
       
-      // Aggiornamento separato per ore/minuti e secondi (per gestire le due righe in verticale)
       document.getElementById('time-hm').innerText = `${hStr}:${mStr}`;
       document.getElementById('time-s').innerText = `:${sStr}`;
 
@@ -1210,7 +1211,9 @@
       document.getElementById('alarm-ring-sub').innerText = `Sono le ore ${hStr}:${mStr}`;
       currentVolume = 0.05;
 
-      if (soundChoice === 'custom' && savedMP3Blob) {
+      if (soundChoice === 'waves') {
+        playUrlMP3Alarm(BUILTIN_WAVES_MP3);
+      } else if (soundChoice === 'custom' && savedMP3Blob) {
         playCustomMP3Alarm();
       } else if (soundChoice === 'speech') {
         playSpeechAlarm(hStr, mStr);
@@ -1221,9 +1224,8 @@
       }
     }
 
-    function playCustomMP3Alarm() {
-      const audioUrl = URL.createObjectURL(savedMP3Blob);
-      customAudioElement = new Audio(audioUrl);
+    function playUrlMP3Alarm(url) {
+      customAudioElement = new Audio(url);
       customAudioElement.loop = true;
       customAudioElement.volume = 0.0;
       if (customAudioElement.setSinkId) {
@@ -1241,6 +1243,11 @@
           clearInterval(fadeInterval);
         }
       }, 500);
+    }
+
+    function playCustomMP3Alarm() {
+      const audioUrl = URL.createObjectURL(savedMP3Blob);
+      playUrlMP3Alarm(audioUrl);
     }
 
     function playSpeechAlarm(hStr, mStr) {
@@ -1337,6 +1344,9 @@
       document.getElementById('analog-clock').style.borderColor = color;
       document.querySelectorAll('.clock-number').forEach(el => el.style.color = color);
     }
+
+    document.getElementById('alarm-sound-select').value = soundChoice;
+    document.getElementById('custom-mp3-box').style.display = (soundChoice === 'custom') ? 'block' : 'none';
 
     setClockMode(clockMode);
     changeColor(currentColor);
